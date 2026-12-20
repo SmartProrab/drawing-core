@@ -21,6 +21,14 @@ fun vertexLabel(index: Int): String {
     return sb.reverse().toString()
 }
 
+/** Обратная к [vertexLabel]: `A` → 0, `Z` → 25, `AA` → 26. `null` — не буквенная подпись. */
+fun vertexIndex(label: String): Int? {
+    if (label.isEmpty() || label.any { it !in 'A'..'Z' }) return null
+    var n = 0
+    for (ch in label) n = n * 26 + (ch - 'A' + 1)
+    return n - 1
+}
+
 fun Contour.diagonalMm(i: Int, j: Int): Int =
     hypot((points[j].x - points[i].x).toDouble(), (points[j].y - points[i].y).toDouble()).roundToInt()
 

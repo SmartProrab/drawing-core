@@ -1,5 +1,7 @@
 package pro.smartprorab.drawing.edit
 
+import pro.smartprorab.drawing.geometry.diagonal
+import pro.smartprorab.drawing.geometry.isValidDiagonal
 import pro.smartprorab.drawing.model.Contour
 import pro.smartprorab.drawing.model.DrawingLimits
 import pro.smartprorab.drawing.model.Point
@@ -75,14 +77,30 @@ fun Contour.insertVertex(side: Int, t: Double = 0.5): Contour {
         (a.x + (b.x - a.x) * t).roundToInt(),
         (a.y + (b.y - a.y) * t).roundToInt()
     )
-    return copy(points = points.toMutableList().apply { add(side + 1, p) })
+    val insertedAt = side + 1
+    // Старые вершины после вставленной сдвигаются на одну; сама диагональ на новую вершину не ссылается.
+    val moved = diagonals.map { d ->
+        diagonal(
+            if (d.from >= insertedAt) d.from + 1 else d.from,
+            if (d.to >= insertedAt) d.to + 1 else d.to,
+        )
+    }
+    return copy(points = points.toMutableList().apply { add(insertedAt, p) }, diagonals = moved)
 }
 
 /** `null` — удалять нельзя: останется меньше [DrawingLimits.MIN_POINTS] вершин. */
 fun Contour.deleteVertex(i: Int): Contour? {
     require(i in points.indices) { "нет вершины $i" }
     if (points.size <= DrawingLimits.MIN_POINTS) return null
-    return copy(points = points.filterIndexed { k, _ -> k != i })
+    val remaining = points.size - 1
+    val kept = diagonals.mapNotNull { d ->
+        if (d.from == i || d.to == i) return@mapNotNull null
+        val from = if (d.from > i) d.from - 1 else d.from
+        val to = if (d.to > i) d.to - 1 else d.to
+        // Диагональ, ставшая стороной после удаления вершины, больше не диагональ.
+        if (isValidDiagonal(remaining, from, to)) diagonal(from, to) else null
+    }
+    return copy(points = points.filterIndexed { k, _ -> k != i }, diagonals = kept)
 }
 
 fun Contour.translate(dxMm: Int, dyMm: Int): Contour =

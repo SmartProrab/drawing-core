@@ -2,7 +2,9 @@ package pro.smartprorab.drawing.edit
 
 import pro.smartprorab.drawing.geometry.cross
 import pro.smartprorab.drawing.geometry.crossProperly
+import pro.smartprorab.drawing.geometry.diagonal
 import pro.smartprorab.drawing.geometry.edges
+import pro.smartprorab.drawing.geometry.isValidDiagonal
 import pro.smartprorab.drawing.geometry.normalized
 import pro.smartprorab.drawing.geometry.strictlyContains
 import pro.smartprorab.drawing.geometry.twiceSignedAreaMm2
@@ -36,13 +38,32 @@ fun Contour.split(cut: List<Point>): Pair<Contour, Contour>? {
     val s = ring.indexOf(cut.first())
     val e = ring.indexOf(cut.last())
     val inner = cut.subList(1, cut.size - 1)
-    val partSE = Contour(arc(ring, s, e) + inner.reversed(), c.type).normalized()
-    val partES = Contour(arc(ring, e, s) + inner, c.type).normalized()
+    val partSE = Contour(arc(ring, s, e) + inner.reversed(), c.type)
+        .carryDiagonalsFrom(c).normalized()
+    val partES = Contour(arc(ring, e, s) + inner, c.type)
+        .carryDiagonalsFrom(c).normalized()
     if (partSE.twiceSignedAreaMm2() == 0L || partES.twiceSignedAreaMm2() == 0L) return null
 
     val a = c.points.first()
     if (a == cut.first() || a == cut.last()) return partSE to partES
     return if (a in partSE.points) partSE.startingAt(a) to partES else partES.startingAt(a) to partSE
+}
+
+/**
+ * Перенести диагонали исходного контура на часть: диагональ остаётся, только если обе её вершины
+ * есть в части и после разреза всё ещё не соседние. Пересечённые разрезом диагонали отбрасываются.
+ */
+private fun Contour.carryDiagonalsFrom(source: Contour): Contour {
+    val carried = source.diagonals.mapNotNull { d ->
+        val from = source.points.getOrNull(d.from) ?: return@mapNotNull null
+        val to = source.points.getOrNull(d.to) ?: return@mapNotNull null
+        val i = points.indexOf(from)
+        val j = points.indexOf(to)
+        if (i < 0 || j < 0) return@mapNotNull null
+        // Индексы здесь ещё «сырые»: normalized() ниже пересчитает их вместе с вершинами части.
+        if (isValidDiagonal(points.size, i, j)) diagonal(i, j) else null
+    }
+    return copy(diagonals = carried)
 }
 
 /** Где точка на границе: (индекс стороны, квадрат расстояния от её начала, точка). Вершина — расстояние 0. */
@@ -89,5 +110,12 @@ private fun arc(ring: List<Point>, i: Int, j: Int): List<Point> =
 
 private fun Contour.startingAt(p: Point): Contour {
     val k = points.indexOf(p)
-    return copy(points = points.subList(k, points.size) + points.subList(0, k))
+    if (k <= 0) return this
+    val n = points.size
+    return copy(
+        points = points.subList(k, points.size) + points.subList(0, k),
+        diagonals = diagonals.map { d ->
+            diagonal((d.from - k + n) % n, (d.to - k + n) % n)
+        },
+    )
 }

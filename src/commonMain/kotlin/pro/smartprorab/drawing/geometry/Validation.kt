@@ -1,6 +1,7 @@
 package pro.smartprorab.drawing.geometry
 
 import pro.smartprorab.drawing.model.Contour
+import pro.smartprorab.drawing.model.Diagonal
 import pro.smartprorab.drawing.model.Drawing
 import pro.smartprorab.drawing.model.Point
 import pro.smartprorab.drawing.model.DrawingLimits
@@ -18,6 +19,13 @@ fun Contour.validate(): Set<ContourIssue> = buildSet {
 
     if (points.size >= DrawingLimits.MIN_POINTS && twiceSignedAreaMm2() == 0L) add(ContourIssue.ZERO_AREA)
     if (points.size > DrawingLimits.MIN_POINTS && hasSelfIntersection()) add(ContourIssue.SELF_INTERSECTION)
+
+    val seen = mutableSetOf<Diagonal>()
+    for (d in diagonals) {
+        val pair = diagonal(d.from, d.to)
+        if (!isValidDiagonal(points.size, pair.from, pair.to)) add(ContourIssue.DIAGONAL_INVALID)
+        if (!seen.add(pair)) add(ContourIssue.DIAGONAL_DUPLICATE)
+    }
 }
 
 
