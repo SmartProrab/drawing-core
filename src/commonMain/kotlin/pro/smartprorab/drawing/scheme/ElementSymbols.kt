@@ -60,6 +60,8 @@ object ElementSymbols {
         "LEVEL_CHANGE" to ElementSymbol(color = "#0891b2", dash = "2 4", width = 3.0),
         // наружный контур (рихтовочная пластина) — сплошная толстая
         "OUTER_CONTOUR" to ElementSymbol(color = "#9333ea", width = 4.0),
+        // разделительный профиль — как неизвестная ломаная в smart_3: пунктир по умолчанию
+        "SEPARATOR" to ElementSymbol(color = "#475569", dash = "6 3", width = 3.0),
         // работа на высоте — заливка участка
         "HIGH_WORK" to ElementSymbol(color = "#ea580c"),
     )

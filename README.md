@@ -42,10 +42,17 @@ dc.validateContour(rect, diagonals)      // коды ошибок, включа�
 dc.buildByDiagonals([3230, 5600, 3230, 5600], [[0, 2, 6465], [1, 3, 6465]], 0, 0, 0)
 // контур, диагонали и невязки длин: maxErrorMm, rmsErrorMm, checkedCount
 
-// элементы схемы помещения: светильник и люстра — элементы, окно и дверь — проёмы
+// элементы схемы помещения: все 10 типов метрик; окно и дверь — проёмы
 const light = dc.elementSymbol("LIGHT", "POINT", "Светильник")  // знак: цвет, радиус, путь, толщина
 const door = dc.openingSymbol("DOOR")                           // { color, width, leaf: true }
 dc.elementValue([[0, 0]], "POINT")       // 1
+dc.elementTypes()                        // все 10 типов элементов smart_3, включая SEPARATOR
+const spot = dc.pointElement("e", "LIGHT", 503, 698, rect, 10) // точка на сетке + привязки к стенам
+dc.setElementAnchor(spot, rect, 0, 0, 900) // расстояние до стены → элемент переезжает
+dc.moveElementBy(spot, 10, -20, rect, 10)  // сдвиг по сетке
+dc.elementAnchorDimensions(spot, rect)     // размерные линии до стен
+const window = dc.openingFromTaps("w", "WINDOW", 10, 1000, 10, 1900, rect, 10)
+dc.moveOpeningTo(window!, rect, 5, 1500, 10) // проём едет вдоль стены, ширина сохраняется
 dc.nearestWalls(rect, 500, 700)          // две ближайшие непараллельные стены и расстояния
 dc.positionFromWalls(rect, [[0, 800], [3, 1200]], 500, 700) // [800, 1200]
 dc.openingPlacement(rect, [[0, 1000], [0, 1900]]) // сторона, отступ, ширина
@@ -73,27 +80,32 @@ dc.placeOpening(rect, 0, 2000, 1200)     // точки окна/двери на 
 недопустимая пара и несходящийся треугольник (`IllegalArgumentException`). Это перенос способа старого SmartDraw
 на чистую геометрию — углы, как и раньше, задаёт `build`.
 
-Элементы перенесены из `smart_3` (`web-client/src/modules/measure/kp-elements.ts`, `walls.ts`):
+Элементы перенесены из `smart_3` целиком: `kp-elements.ts`, `walls.ts` и чистая логика `useSchemeEditor.ts`
+(без Vue-состояния и жестов):
 
 | Что | Модель | Геометрия |
 |---|---|---|
-| Светильник, люстра (и другие элементы метрик) | `ElementType`, `ElementShape`, `SchemeElement` | `ElementSymbols.of`, `elementValue`, `formatCount`, `minPoints` |
+| Все 10 типов: светильник, люстра, датчик ОПС, диффузор, обход труб, ниша, переход уровня, работа на высоте, наружный контур, разделитель | `ElementType`, `ElementShape`, `SchemeElement` | `ElementSymbols.of`, `elementValue`, `formatCount`, `minPoints` |
 | Привязка к стенам | `WallDistance` | `distanceToWall`, `nearestWalls`, `positionFromWalls`, `footOnWall`, `snapToWall` |
 | Окно, дверь | `SchemeOpening`, `OpeningKind` | `openingPlacement`, `placeOpening`, `openingGlyph`, `validateOpening` |
+| Расстановка и правка | `SchemeElement`, `SchemeOpening` | `pointElement`, `withAnchor`, `movedTo`/`movedBy`, `openingFromTaps`, `moveOpeningTo`, `anchorDimensions` |
 
-`SchemeElementTypes.all` — известные коды метрик (`LIGHT`, `CHANDELIER`, `FIRE_SENSOR`, …) с формой по единице:
-`шт` → `POINT`, `м²` → `AREA`, иначе `LINE`. Типы могут приходить и из справочника сервера: для неизвестного кода
-`ElementSymbols.of` строит знак по форме. `SchemeContent.validate(types)` проверяет элементы, проёмы и уникальность ключей.
-Отрисовка (SVG, Compose Canvas), камера и жесты остаются на клиенте — библиотека отдаёт данные и координаты в мм.
+`SchemeElementTypes.all` — все 10 типов элементов из справочника `structure.metric_type` (метрики помещения с
+`aggregate = SUM`, кроме вычисляемого `PERIMETER`): `CHANDELIER`, `LIGHT`, `FIRE_SENSOR`, `DIFFUSER`, `PIPE`,
+`LEVEL_CHANGE`, `NICHE`, `HIGH_WORK`, `OUTER_CONTOUR`, `SEPARATOR`. Форма — по единице: `шт` → `POINT`, `м²` → `AREA`,
+иначе `LINE`. Типы могут приходить и из справочника сервера: `ElementType` / `elementTypeOf` принимают код, название
+и единицу, а для неизвестного кода `ElementSymbols.of` строит знак по форме. `SchemeContent.validate(types)` проверяет
+элементы, проёмы и уникальность ключей. Отрисовка (SVG, Compose Canvas), камера и жесты остаются на клиенте —
+библиотека отдаёт данные и координаты в мм.
 
 ### Размер пакета (v0.4.0, без сжатия и минификации)
 
 | Файл | Размер |
 |---|---|
-| `drawing-core.mjs` | 203 КБ |
-| `kotlin-kotlin-stdlib.mjs` | 156 КБ |
-| `drawing-core.d.mts` | 12 КБ |
-| всего с source maps | ~740 КБ |
+| `drawing-core.mjs` | 230 КБ |
+| `kotlin-kotlin-stdlib.mjs` | 157 КБ |
+| `drawing-core.d.mts` | 15 КБ |
+| всего с source maps | ~810 КБ |
 
 Сборщик web-клиента (Vite) минифицирует и сжимает при сборке; модуль грузится только на экране чертежа.
 

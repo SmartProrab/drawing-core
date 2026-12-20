@@ -14,13 +14,21 @@ object SchemeElementTypes {
     val NICHE = ElementType("NICHE", "Ниша", "пог. м", ElementShape.LINE)
     val HIGH_WORK = ElementType("HIGH_WORK", "Работа на высоте", "м²", ElementShape.AREA)
     val OUTER_CONTOUR = ElementType("OUTER_CONTOUR", "Наружный контур (рихтовочная пластина)", "м", ElementShape.LINE)
+    val SEPARATOR = ElementType("SEPARATOR", "Разделительный профиль", "пог. м", ElementShape.LINE)
 
-    /** Все известные типы в порядке справочника smart_3. */
+    /**
+     * Все активные типы элементов smart_3: метрики помещения с `aggregate = SUM`, кроме вычисляемого `PERIMETER`
+     * (`HEIGHT` не суммируется и в палитру элементов не входит).
+     */
     val all: List<ElementType> = listOf(
-        CHANDELIER, LIGHT, FIRE_SENSOR, DIFFUSER, PIPE, LEVEL_CHANGE, NICHE, HIGH_WORK, OUTER_CONTOUR,
+        CHANDELIER, LIGHT, FIRE_SENSOR, DIFFUSER, PIPE, LEVEL_CHANGE, NICHE, HIGH_WORK, OUTER_CONTOUR, SEPARATOR,
     )
 
     fun byCode(code: String): ElementType? = all.firstOrNull { it.code == code }
+
+    /** Тип из строки справочника: форму определяет единица метрики. */
+    fun fromMetric(code: String, name: String, unit: String): ElementType =
+        ElementType(code, name, unit, shapeOfUnit(unit))
 
     /** Форма по единице метрики — то же правило, что в smart_3: `шт` → точка, `м²` → контур, иначе ломаная. */
     fun shapeOfUnit(unit: String): ElementShape = when {

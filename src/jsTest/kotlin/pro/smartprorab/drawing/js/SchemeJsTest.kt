@@ -20,7 +20,9 @@ class SchemeJsTest {
         assertFalse(openingSymbol("WINDOW").leaf)
         assertEquals("LIGHT", elementType("LIGHT")?.code)
         assertEquals("POINT", elementShapeOfUnit("шт"))
-        assertTrue(elementTypes().size >= 4)
+        assertEquals(10, elementTypes().size)
+        assertTrue(elementTypes().any { it.code == "SEPARATOR" })
+        assertEquals("LINE", elementTypeOf("CUSTOM", "Свой", "пог. м").shape)
     }
 
     @Test
@@ -72,7 +74,52 @@ class SchemeJsTest {
             listOf("TOO_MANY_POINTS"),
             validateElement(arrayOf(arrayOf(0, 0), arrayOf(1, 1)), "LIGHT", emptyArray(), emptyArray()).toList(),
         )
+        assertEquals(
+            listOf("TOO_MANY_POINTS"),
+            validateElementByShape(arrayOf(arrayOf(0, 0), arrayOf(1, 1)), "POINT", emptyArray(), emptyArray()).toList(),
+        )
+        assertTrue(validateElementByShape(arrayOf(arrayOf(100, 100)), "POINT", emptyArray(), emptyArray()).isEmpty())
         assertEquals(listOf("TOO_SHORT"), validateOpening(arrayOf(arrayOf(0, 0), arrayOf(0, 299))).toList())
         assertEquals(300, minOpeningMm())
+    }
+
+    @Test
+    fun `DC-JS-SCH-06 все элементы и правка схемы через JS`() {
+        // установка точечного элемента на сетку и привязки к стенам
+        val light = pointElement("e", "LIGHT", 503.0, 698.0, room, 10)
+        assertEquals(listOf(listOf(500, 700)), light.points.map { it.toList() })
+        assertEquals(listOf(0 to 500, 3 to 700), light.anchors.map { it.side to it.distMm })
+
+        // правка расстояния до стены — элемент переезжает
+        val moved = setElementAnchor(light, room, 0, 0, 900)
+        assertEquals(listOf(listOf(900, 700)), moved.points.map { it.toList() })
+        assertEquals(listOf(0 to 900, 3 to 700), moved.anchors.map { it.side to it.distMm })
+
+        // перенос и размерные линии
+        val movedTo = moveElementTo(light, 503.0, 698.0, room, 10)
+        assertEquals(listOf(listOf(500, 700)), movedTo.points.map { it.toList() })
+        val dims = elementAnchorDimensions(light, room)
+        assertEquals(2, dims.size)
+        assertEquals(listOf(0, 700), dims[0].to.toList())
+        assertEquals("500", dims[0].text)
+        assertEquals(500, snapToGrid(503.0, 10))
+
+        // линия: сдвиг по сетке
+        val shifted = moveElementBy(
+            SchemeElementJs("l", "NICHE", arrayOf(arrayOf(0, 0), arrayOf(3_000, 0)), emptyArray()),
+            503.0,
+            -698.0,
+            room,
+            10,
+        )
+        assertEquals(listOf(listOf(500, -700), listOf(3_500, -700)), shifted.points.map { it.toList() })
+
+        // проём двумя щелчками и перенос вдоль стены
+        val door = openingFromTaps("d", "DOOR", 10.0, 1_000.0, 10.0, 1_900.0, room, 10)
+        assertNotNull(door)
+        assertEquals(listOf(listOf(0, 1_000), listOf(0, 1_900)), door.points.map { it.toList() })
+        val shiftedDoor = moveOpeningTo(door, room, 5.0, 1_500.0, 10)
+        assertEquals(listOf(listOf(0, 1_050), listOf(0, 1_950)), shiftedDoor.points.map { it.toList() })
+        assertEquals("WINDOW", openingWithKind(shiftedDoor, "WINDOW").kind)
     }
 }

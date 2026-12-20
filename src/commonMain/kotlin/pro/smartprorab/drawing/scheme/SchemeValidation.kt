@@ -1,6 +1,7 @@
 package pro.smartprorab.drawing.scheme
 
 import pro.smartprorab.drawing.model.DrawingLimits
+import pro.smartprorab.drawing.model.Point
 import kotlin.math.abs
 
 /** Проблема элемента монтажа (правила smart_3, `SchemeContent.elements`). */
@@ -52,6 +53,14 @@ fun validateElement(element: SchemeElement, type: ElementType?): Set<ElementIssu
     if (element.anchors.any { it.distMm > DrawingLimits.MAX_COORDINATE_MM }) add(ElementIssue.ANCHOR_OUT_OF_BOUNDS)
     if (element.anchors.map { it.side }.toSet().size != element.anchors.size) add(ElementIssue.DUPLICATE_ANCHOR)
 }
+
+/** Проверка элемента по форме — для типа из справочника, которого нет среди известных кодов. */
+fun validateElementShape(
+    points: List<Point>,
+    shape: ElementShape,
+    anchors: List<WallDistance> = emptyList(),
+): Set<ElementIssue> =
+    validateElement(SchemeElement("", "", points, anchors), ElementType("", "", "", shape))
 
 /** Проверка проёма: ровно две точки, не короче 300 мм, координаты в пределах схемы. */
 fun validateOpening(opening: SchemeOpening): Set<OpeningIssue> = buildSet {

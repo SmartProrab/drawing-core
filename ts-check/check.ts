@@ -113,8 +113,37 @@ const openingGlyph: dc.OpeningGlyphJs | null | undefined = dc.openingGlyph([[0, 
 const openingNormX: number | null | undefined = openingGlyph?.normalX
 const openingLength: number = dc.openingLengthMm([[0, 0], [0, 1000]])
 const elementIssues: string[] = dc.validateElement([[100, 100]], "LIGHT", [], [])
+const elementShapeIssues: string[] = dc.validateElementByShape([[100, 100]], "POINT", [], [])
 const openingIssues: string[] = dc.validateOpening([[0, 0], [0, 500]])
 const openingMin: number = dc.minOpeningMm()
+
+// 0.4.0: все элементы схемы и перенос редактора (расстановка, привязки, размерные линии)
+const allElementTypes: dc.ElementTypeJs[] = dc.elementTypes()
+const separatorType: dc.ElementTypeJs | null | undefined = dc.elementType("SEPARATOR")
+const customType: dc.ElementTypeJs = dc.elementTypeOf("CUSTOM", "Свой", "пог. м")
+const gridValue: number = dc.snapToGrid(503, 10)
+const pointElement: dc.SchemeElementJs = dc.pointElement("e", "LIGHT", 503, 698, square, 10)
+const pointElementAnchors: dc.WallDistanceJs[] = pointElement.anchors
+const movedElement: dc.SchemeElementJs = dc.moveElementTo(pointElement, 503, 698, square, 10)
+const shiftedElement: dc.SchemeElementJs = dc.moveElementBy(pointElement, 10, -20, square, 10)
+const anchoredElement: dc.SchemeElementJs = dc.setElementAnchor(pointElement, square, 0, 0, 900)
+const anchorDimensions: dc.SchemeDimensionJs[] = dc.elementAnchorDimensions(pointElement, square)
+const anchorText: string = anchorDimensions[0].text
+const openingFromTaps: dc.SchemeOpeningJs | null | undefined = dc.openingFromTaps(
+    "d",
+    "DOOR",
+    10,
+    1000,
+    10,
+    1900,
+    square,
+    10,
+)
+const openingFromTapsKind: string | null | undefined = openingFromTaps?.kind
+const movedOpening: dc.SchemeOpeningJs | null | undefined =
+    openingFromTaps == null ? null : dc.moveOpeningTo(openingFromTaps, square, 5, 1500, 10)
+const windowOpening: dc.SchemeOpeningJs | null | undefined =
+    movedOpening == null ? null : dc.openingWithKind(movedOpening, "WINDOW")
 
 // web подключает пакет динамическим импортом только на экране чертежа
 async function lazy(): Promise<number> {
@@ -131,4 +160,7 @@ export {
     openingNormX, openingLength, elementIssues, openingIssues, openingMin,
     builtByDiagonalsPoints, builtByDiagonalsError, builtByDiagonalsChecked,
     insertedDiagonals, deletedDiagonals, mirroredContourDiagonals, splitContourCount,
+    separatorType, customType, gridValue, pointElementAnchors, movedElement, shiftedElement, anchoredElement,
+    anchorText, openingFromTapsKind, windowOpening,
+    elementShapeIssues,
 }

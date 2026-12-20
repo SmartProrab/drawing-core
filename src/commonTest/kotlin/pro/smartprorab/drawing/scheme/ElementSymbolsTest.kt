@@ -34,6 +34,11 @@ class ElementSymbolsTest {
         assertEquals(false, window.leaf)
         assertEquals("Дверь", OpeningKind.DOOR.title)
         assertEquals("Окно", OpeningKind.WINDOW.title)
+        // разделительный профиль — тоже элемент схемы (ломаная, знак по умолчанию как в smart_3)
+        val separator = ElementSymbols.of("SEPARATOR", ElementShape.LINE)
+        assertEquals("#475569", separator.color)
+        assertEquals("6 3", separator.dash)
+        assertEquals(3.0, separator.width)
     }
 
     @Test

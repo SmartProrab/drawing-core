@@ -9,25 +9,37 @@ import pro.smartprorab.drawing.scheme.ElementSymbols
 import pro.smartprorab.drawing.scheme.ElementType
 import pro.smartprorab.drawing.scheme.MIN_OPENING_MM
 import pro.smartprorab.drawing.scheme.OpeningKind
+import pro.smartprorab.drawing.scheme.OpeningSource
 import pro.smartprorab.drawing.scheme.OpeningSymbol
 import pro.smartprorab.drawing.scheme.SchemeElement
 import pro.smartprorab.drawing.scheme.SchemeElementTypes
+import pro.smartprorab.drawing.scheme.SchemeDimension
 import pro.smartprorab.drawing.scheme.SchemeOpening
 import pro.smartprorab.drawing.scheme.WallDistance
 import pro.smartprorab.drawing.scheme.elementValue as elementValueOf
+import pro.smartprorab.drawing.scheme.anchorDimensions as anchorDimensionsOf
 import pro.smartprorab.drawing.scheme.footOnWall as footOnWallOf
 import pro.smartprorab.drawing.scheme.formatCount as formatCountOf
 import pro.smartprorab.drawing.scheme.lengthMm as openingLengthOf
 import pro.smartprorab.drawing.scheme.maxPoints as maxPointsOf
 import pro.smartprorab.drawing.scheme.minPoints as minPointsOf
+import pro.smartprorab.drawing.scheme.movedBy as elementMovedByOf
+import pro.smartprorab.drawing.scheme.movedTo as elementMovedToOf
+import pro.smartprorab.drawing.scheme.movedTo as openingMovedToOf
+import pro.smartprorab.drawing.scheme.openingFromTaps as openingFromTapsOf
 import pro.smartprorab.drawing.scheme.nearestWalls as nearestWallsOf
 import pro.smartprorab.drawing.scheme.openingGlyph as openingGlyphOf
 import pro.smartprorab.drawing.scheme.openingPlacement as openingPlacementOf
 import pro.smartprorab.drawing.scheme.openingPoints
+import pro.smartprorab.drawing.scheme.pointElement as pointElementOf
 import pro.smartprorab.drawing.scheme.positionFromWalls as positionFromWallsOf
+import pro.smartprorab.drawing.scheme.snapToGrid as snapToGridOf
 import pro.smartprorab.drawing.scheme.snapToWall as snapToWallOf
 import pro.smartprorab.drawing.scheme.validateElement as validateElementOf
+import pro.smartprorab.drawing.scheme.validateElementShape as validateElementShapeOf
 import pro.smartprorab.drawing.scheme.validateOpening as validateOpeningOf
+import pro.smartprorab.drawing.scheme.withAnchor as withAnchorOf
+import pro.smartprorab.drawing.scheme.withKind as openingWithKindOf
 
 // --- модели для TypeScript ---
 
@@ -73,12 +85,36 @@ class OpeningGlyphJs(
     val leafEnd: Array<Int>,
 )
 
+class SchemeElementJs(
+    val key: String,
+    val type: String,
+    val points: Array<Array<Int>>,
+    val anchors: Array<WallDistanceJs>,
+)
+
+class SchemeOpeningJs(
+    val key: String,
+    val kind: String,
+    val points: Array<Array<Int>>,
+    val source: String,
+)
+
+class SchemeDimensionJs(
+    val from: Array<Int>,
+    val to: Array<Int>,
+    val text: String,
+)
+
 // --- типы и знаки ---
 
 /** Известные типы элементов smart_3 (`CHANDELIER`, `LIGHT`, … — все, что есть в справочнике метрик). */
 fun elementTypes(): Array<ElementTypeJs> = SchemeElementTypes.all.map { it.toElementTypeJs() }.toTypedArray()
 
 fun elementType(code: String): ElementTypeJs? = SchemeElementTypes.byCode(code)?.toElementTypeJs()
+
+/** Тип из строки справочника: форму определяет единица метрики (`шт`, `м²`, остальное — ломаная). */
+fun elementTypeOf(code: String, name: String, unit: String): ElementTypeJs =
+    SchemeElementTypes.fromMetric(code, name, unit).toElementTypeJs()
 
 /** Форма элемента по единице метрики: `шт` → POINT, `м²` → AREA, иначе LINE. */
 fun elementShapeOfUnit(unit: String): String = SchemeElementTypes.shapeOfUnit(unit).name
@@ -101,6 +137,61 @@ fun elementValue(points: Array<Array<Int>>, shape: String): Double =
     elementValueOf(points.map { (x, y) -> Point(x, y) }, shapeOf(shape))
 
 fun formatCount(value: Double, shape: String): String = formatCountOf(value, shapeOf(shape))
+
+// --- расстановка и правка элементов (перенос useSchemeEditor.ts) ---
+
+/** Координата на сетке [gridMm]; 10 мм — шаг редактора smart_3. */
+fun snapToGrid(valueMm: Double, gridMm: Int): Int = snapToGridOf(valueMm, gridMm)
+
+/** Точечный элемент (светильник, люстра, …) по щелчку: координаты на сетке и привязки к двум стенам. */
+fun pointElement(
+    key: String,
+    typeCode: String,
+    xMm: Double,
+    yMm: Double,
+    contour: Array<Array<Int>>,
+    gridMm: Int,
+): SchemeElementJs =
+    pointElementOf(key, typeCode, xMm, yMm, contour.map { (x, y) -> Point(x, y) }, gridMm).toElementJs()
+
+/** Перенести элемент так, чтобы его первая точка встала в ([xMm], [yMm]) на сетке. */
+fun moveElementTo(
+    element: SchemeElementJs,
+    xMm: Double,
+    yMm: Double,
+    contour: Array<Array<Int>>,
+    gridMm: Int,
+): SchemeElementJs =
+    element.toElementModel().elementMovedToOf(xMm, yMm, contour.map { (x, y) -> Point(x, y) }, gridMm).toElementJs()
+
+/** Сдвинуть элемент на дельту с округлением по сетке (перетаскивание ломаной/контура). */
+fun moveElementBy(
+    element: SchemeElementJs,
+    dxMm: Double,
+    dyMm: Double,
+    contour: Array<Array<Int>>,
+    gridMm: Int,
+): SchemeElementJs =
+    element.toElementModel().elementMovedByOf(dxMm, dyMm, contour.map { (x, y) -> Point(x, y) }, gridMm).toElementJs()
+
+/** Исправить привязку точечного элемента к стене — элемент переезжает на новое расстояние. */
+fun setElementAnchor(
+    element: SchemeElementJs,
+    contour: Array<Array<Int>>,
+    index: Int,
+    side: Int,
+    distMm: Int,
+): SchemeElementJs =
+    element.toElementModel().withAnchorOf(contour.map { (x, y) -> Point(x, y) }, index, side, distMm).toElementJs()
+
+/** Размерные линии выбранного точечного элемента до его стен. */
+fun elementAnchorDimensions(
+    element: SchemeElementJs,
+    contour: Array<Array<Int>>,
+): Array<SchemeDimensionJs> =
+    element.toElementModel().anchorDimensionsOf(contour.map { (x, y) -> Point(x, y) })
+        .map { SchemeDimensionJs(arrayOf(it.from.x, it.from.y), arrayOf(it.to.x, it.to.y), it.text) }
+        .toTypedArray()
 
 // --- привязка к стенам ---
 
@@ -175,6 +266,42 @@ fun openingGlyph(points: Array<Array<Int>>): OpeningGlyphJs? {
     )
 }
 
+/** Поставить проём двумя щелчками у стены; null — слишком коротко или стена не найдена. */
+fun openingFromTaps(
+    key: String,
+    kind: String,
+    startX: Double,
+    startY: Double,
+    endX: Double,
+    endY: Double,
+    contour: Array<Array<Int>>,
+    gridMm: Int,
+): SchemeOpeningJs? =
+    openingFromTapsOf(
+        contour.map { (x, y) -> Point(x, y) },
+        openingKind(kind),
+        startX,
+        startY,
+        endX,
+        endY,
+        key,
+        gridMm,
+    )?.toOpeningJs()
+
+/** Перетащить проём вдоль его стены: курсор держит середину, ширина сохраняется. */
+fun moveOpeningTo(
+    opening: SchemeOpeningJs,
+    contour: Array<Array<Int>>,
+    xMm: Double,
+    yMm: Double,
+    gridMm: Int,
+): SchemeOpeningJs =
+    opening.toOpeningModel().openingMovedToOf(contour.map { (x, y) -> Point(x, y) }, xMm, yMm, gridMm).toOpeningJs()
+
+/** Сменить вид проёма (дверь ↔ окно) без изменения положения. */
+fun openingWithKind(opening: SchemeOpeningJs, kind: String): SchemeOpeningJs =
+    opening.toOpeningModel().openingWithKindOf(openingKind(kind)).toOpeningJs()
+
 // --- проверки ---
 
 /** Коды проблем элемента: UNKNOWN_TYPE, TOO_FEW_POINTS, TOO_MANY_POINTS, OUT_OF_BOUNDS, … */
@@ -194,6 +321,21 @@ fun validateElement(
         },
     )
     return validateElementOf(element, SchemeElementTypes.byCode(typeCode)).map { it.name }.toTypedArray()
+}
+
+/** Проверка элемента по форме (`POINT`, `LINE`, `AREA`) — для типа из серверного справочника. */
+fun validateElementByShape(
+    points: Array<Array<Int>>,
+    shape: String,
+    anchorSides: Array<Int>,
+    anchorDistsMm: Array<Int>
+): Array<String> {
+    val anchors = anchorSides.indices.mapNotNull { i ->
+        val side = anchorSides.getOrNull(i) ?: return@mapNotNull null
+        WallDistance(side, anchorDistsMm.getOrNull(i) ?: 0)
+    }
+    return validateElementShapeOf(points.map { (x, y) -> Point(x, y) }, shapeOf(shape), anchors)
+        .map { it.name }.toTypedArray()
 }
 
 /** Коды проблем проёма: NOT_SEGMENT, TOO_SHORT, OUT_OF_BOUNDS. */
@@ -217,3 +359,31 @@ private fun ElementType.toElementTypeJs() = ElementTypeJs(code, name, unit, shap
 private fun ElementSymbol.toElementSymbolJs() = ElementSymbolJs(color, radius, path, letter, dash, width)
 
 private fun OpeningSymbol.toOpeningSymbolJs() = OpeningSymbolJs(color, width, leaf)
+
+private fun SchemeElement.toElementJs() = SchemeElementJs(
+    key,
+    type,
+    points.map { arrayOf(it.x, it.y) }.toTypedArray(),
+    anchors.map { WallDistanceJs(it.side, it.distMm) }.toTypedArray(),
+)
+
+private fun SchemeElementJs.toElementModel() = SchemeElement(
+    key,
+    type,
+    points.map { (x, y) -> Point(x, y) },
+    anchors.map { WallDistance(it.side, it.distMm) },
+)
+
+private fun SchemeOpening.toOpeningJs() = SchemeOpeningJs(
+    key,
+    kind.code,
+    points.map { arrayOf(it.x, it.y) }.toTypedArray(),
+    source.name,
+)
+
+private fun SchemeOpeningJs.toOpeningModel() = SchemeOpening(
+    key,
+    openingKind(kind),
+    points.map { (x, y) -> Point(x, y) },
+    runCatching { OpeningSource.valueOf(source.trim().uppercase()) }.getOrDefault(OpeningSource.MANUAL),
+)
