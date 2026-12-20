@@ -76,15 +76,33 @@ class MappingTest {
     }
 
     @Test
-    fun `версия проходит без изменений · диагонали SP не переносятся`() {
-        val legacy = Measure(points = listOf(listOf(0.0, 0.0), listOf(0.0, 100.0), listOf(100.0, 100.0)), diagonals = listOf("AC"), area = 0.5, perimeter = 3.4)
+    fun `версия и диагонали SP переносятся без изменений`() {
+        val legacy = Measure(
+            points = listOf(listOf(0.0, 0.0), listOf(0.0, 100.0), listOf(100.0, 100.0), listOf(100.0, 0.0)),
+            diagonals = listOf("AC"),
+            area = 1.0,
+            perimeter = 4.0,
+        )
 
         val contour = legacy.toContour()
         val back = Drawing(listOf(contour)).toRoomMeasure(roomId = 5, ver = 42)
 
         assertEquals(42L, back.ver)
         assertEquals(5, back.roomId)
-        assertEquals(emptyList(), back.measure.single().diagonals)
+        assertEquals(listOf("AC"), back.measure.single().diagonals)
+        assertEquals(listOf(0 to 2), contour.diagonals.map { it.from to it.to })
+    }
+
+    @Test
+    fun `недопустимая или неразборчивая диагональ SP пропускается`() {
+        val legacy = Measure(
+            points = listOf(listOf(0.0, 0.0), listOf(0.0, 100.0), listOf(100.0, 100.0), listOf(100.0, 0.0)),
+            diagonals = listOf("AB", "ZZ", "CA", "мусор"),
+            area = 1.0,
+            perimeter = 4.0,
+        )
+
+        assertEquals(listOf(0 to 2), legacy.toContour().diagonals.map { it.from to it.to })
     }
 
     @Test

@@ -45,6 +45,106 @@ const partsCount: number = parts == null ? 0 : parts.length
 // 0.3.0: зеркало
 const mirrored: number[][][] = dc.mirror(levels)
 
+// 0.4.0: диагонали контура
+const diagonalPairs: number[][] = [[0, 2], [1, 3]]
+const possible: number[][] = dc.possibleDiagonals(square)
+const diagonalRows: dc.DiagonalRowJs[] = dc.diagonalRows(square, diagonalPairs)
+const diagonalRow: { from: number; to: number; label: string; lengthMm: number } = diagonalRows[0]
+const withDiagonal: number[][] = dc.addDiagonal(square, diagonalPairs, 0, 2)
+const withoutDiagonal: number[][] = dc.removeDiagonal(diagonalPairs, 0, 2)
+const toggled: number[][] = dc.toggleDiagonal(square, diagonalPairs, 0, 2)
+const withDiagonals: dc.ContourJs = dc.normalizeContour(square, diagonalPairs)
+const normalizedDiagonalPoints: number[][] = withDiagonals.points
+const normalizedDiagonals: number[][] = withDiagonals.diagonals
+const diagonalIssues: string[] = dc.validateContour(square, diagonalPairs)
+const insertedWithDiagonals: dc.ContourJs = dc.insertVertexWithDiagonals(square, diagonalPairs, 0, 0.5)
+const insertedDiagonals: number[][] = insertedWithDiagonals.diagonals
+const deletedWithDiagonals: dc.ContourJs | null | undefined = dc.deleteVertexWithDiagonals(square, diagonalPairs, 2)
+const deletedDiagonals: number[][] | null | undefined = deletedWithDiagonals?.diagonals
+const mirroredContour: dc.ContourJs = dc.mirrorContour(square, diagonalPairs)
+const mirroredContourDiagonals: number[][] = mirroredContour.diagonals
+const splitContours: dc.ContourJs[] | null | undefined = dc.splitContour(
+    square,
+    diagonalPairs,
+    [[0, 1500], [3000, 1500]],
+)
+const splitContourCount: number = splitContours == null ? 0 : splitContours.length
+const builtByDiagonals: dc.DiagonalBuildResultJs = dc.buildByDiagonals(
+    [3230, 5600, 3230, 5600],
+    [[0, 2, 6465], [1, 3, 6465]],
+    0,
+    0,
+    0,
+)
+const builtContour: dc.ContourJs = builtByDiagonals.contour
+const builtByDiagonalsPoints: number[][] = builtContour.points
+const builtByDiagonalsError: number = builtByDiagonals.maxErrorMm + builtByDiagonals.rmsErrorMm
+const builtByDiagonalsChecked: number = builtByDiagonals.checkedCount
+
+// 0.4.0: элементы схемы — светильник, люстра, окно, дверь
+const elementTypeList: dc.ElementTypeJs[] = dc.elementTypes()
+const lightType: dc.ElementTypeJs | null | undefined = dc.elementType("LIGHT")
+const lightSymbol: dc.ElementSymbolJs = dc.elementSymbol("LIGHT", "POINT", "Светильник")
+const lightRadius: number | null | undefined = lightSymbol.radius
+const lightPath: string | null | undefined = lightSymbol.path
+const doorSymbol: dc.OpeningSymbolJs = dc.openingSymbol("DOOR")
+const doorLeaf: boolean = doorSymbol.leaf
+const elementPoints: number = dc.elementValue([[0, 0]], "POINT")
+const countText: string = dc.formatCount(7.04, "LINE")
+const minElementPoints: number = dc.minPoints("AREA")
+const walls: dc.WallDistanceJs[] = dc.nearestWalls(square, 500, 700)
+const nearestWall: { side: number; distMm: number } = walls[0]
+const wallPosition: number[] | null | undefined = dc.positionFromWalls(
+    square,
+    [[0, 800], [3, 1200]],
+    500,
+    700,
+)
+const wallFoot: number[] = dc.footOnWall(square, 0, 500, 700)
+const wallSnap: dc.WallSnapJs | null | undefined = dc.snapToWall(square, 90, 2000)
+const snapSide: number | null | undefined = wallSnap?.side
+const openingPlace: dc.OpeningPlacementJs | null | undefined = dc.openingPlacement(
+    square,
+    [[0, 1000], [0, 1900]],
+)
+const openingWidth: number | null | undefined = openingPlace?.widthMm
+const placedOpening: number[][] | null | undefined = dc.placeOpening(square, 0, 2000, 1200)
+const openingGlyph: dc.OpeningGlyphJs | null | undefined = dc.openingGlyph([[0, 0], [0, 1000]])
+const openingNormX: number | null | undefined = openingGlyph?.normalX
+const openingLength: number = dc.openingLengthMm([[0, 0], [0, 1000]])
+const elementIssues: string[] = dc.validateElement([[100, 100]], "LIGHT", [], [])
+const elementShapeIssues: string[] = dc.validateElementByShape([[100, 100]], "POINT", [], [])
+const openingIssues: string[] = dc.validateOpening([[0, 0], [0, 500]])
+const openingMin: number = dc.minOpeningMm()
+
+// 0.4.0: все элементы схемы и перенос редактора (расстановка, привязки, размерные линии)
+const allElementTypes: dc.ElementTypeJs[] = dc.elementTypes()
+const separatorType: dc.ElementTypeJs | null | undefined = dc.elementType("SEPARATOR")
+const customType: dc.ElementTypeJs = dc.elementTypeOf("CUSTOM", "Свой", "пог. м")
+const gridValue: number = dc.snapToGrid(503, 10)
+const pointElement: dc.SchemeElementJs = dc.pointElement("e", "LIGHT", 503, 698, square, 10)
+const pointElementAnchors: dc.WallDistanceJs[] = pointElement.anchors
+const movedElement: dc.SchemeElementJs = dc.moveElementTo(pointElement, 503, 698, square, 10)
+const shiftedElement: dc.SchemeElementJs = dc.moveElementBy(pointElement, 10, -20, square, 10)
+const anchoredElement: dc.SchemeElementJs = dc.setElementAnchor(pointElement, square, 0, 0, 900)
+const anchorDimensions: dc.SchemeDimensionJs[] = dc.elementAnchorDimensions(pointElement, square)
+const anchorText: string = anchorDimensions[0].text
+const openingFromTaps: dc.SchemeOpeningJs | null | undefined = dc.openingFromTaps(
+    "d",
+    "DOOR",
+    10,
+    1000,
+    10,
+    1900,
+    square,
+    10,
+)
+const openingFromTapsKind: string | null | undefined = openingFromTaps?.kind
+const movedOpening: dc.SchemeOpeningJs | null | undefined =
+    openingFromTaps == null ? null : dc.moveOpeningTo(openingFromTaps, square, 5, 1500, 10)
+const windowOpening: dc.SchemeOpeningJs | null | undefined =
+    movedOpening == null ? null : dc.openingWithKind(movedOpening, "WINDOW")
+
 // web подключает пакет динамическим импортом только на экране чертежа
 async function lazy(): Promise<number> {
     const lib = await import("@smartprorab/drawing-core")
@@ -54,4 +154,13 @@ async function lazy(): Promise<number> {
 export {
     area, perimeter, diagonal, angles, direction, label, issues, normalized, first,
     builtPoints, misclosure, reversed, movedPoints, snaps, inserted, deletedCount, shifted, lazy, overlaps, transition, partsCount, mirrored,
+    possible, diagonalRow, withDiagonal, withoutDiagonal, toggled, normalizedDiagonalPoints, normalizedDiagonals,
+    diagonalIssues, elementTypeList, lightType, lightRadius, lightPath, doorLeaf, elementPoints, countText,
+    minElementPoints, nearestWall, wallPosition, wallFoot, wallSnap, snapSide, openingWidth, placedOpening,
+    openingNormX, openingLength, elementIssues, openingIssues, openingMin,
+    builtByDiagonalsPoints, builtByDiagonalsError, builtByDiagonalsChecked,
+    insertedDiagonals, deletedDiagonals, mirroredContourDiagonals, splitContourCount,
+    separatorType, customType, gridValue, pointElementAnchors, movedElement, shiftedElement, anchoredElement,
+    anchorText, openingFromTapsKind, windowOpening,
+    elementShapeIssues,
 }
