@@ -10,6 +10,10 @@ enum class ContourIssue {
     DIAGONAL_INVALID,
     /** Одна и та же диагональ указана больше одного раза. */
     DIAGONAL_DUPLICATE,
+    /** Кривая не на соседней стороне, нулевая/слишком большая стрелка или концы не по порядку обхода. */
+    CURVE_INVALID,
+    /** На одну сторону указано больше одной кривой. */
+    CURVE_DUPLICATE,
 }
 
 enum class DrawingIssue { NO_CONTOURS, TOO_MANY_CONTOURS, CONTOURS_OVERLAP }

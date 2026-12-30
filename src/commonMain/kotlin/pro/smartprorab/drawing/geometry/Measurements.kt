@@ -32,6 +32,10 @@ fun vertexIndex(label: String): Int? {
 fun Contour.diagonalMm(i: Int, j: Int): Int =
     hypot((points[j].x - points[i].x).toDouble(), (points[j].y - points[i].y).toDouble()).roundToInt()
 
+/**
+ * Хордовые длины сторон (расстояние между соседними вершинами) — для таблицы сторон/углов, построения
+ * по сторонам и диагоналям. Длина дуги кривой — в `curveRows()` и [perimeterMm].
+ */
 fun Contour.sideLengthsMm(): List<Int> = points.indices.map { diagonalMm(it, (it + 1) % points.size) }
 
 /**

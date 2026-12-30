@@ -3,6 +3,7 @@ package pro.smartprorab.drawing.edit
 import pro.smartprorab.drawing.geometry.diagonal
 import pro.smartprorab.drawing.geometry.isValidDiagonal
 import pro.smartprorab.drawing.model.Contour
+import pro.smartprorab.drawing.model.Curve
 import pro.smartprorab.drawing.model.DrawingLimits
 import pro.smartprorab.drawing.model.Point
 import kotlin.math.PI
@@ -71,6 +72,7 @@ fun Contour.insertVertex(side: Int, t: Double = 0.5): Contour {
     require(side in points.indices) { "нет стороны $side" }
     require(t > 0 && t < 1) { "t вне (0; 1): $t" }
     require(points.size < DrawingLimits.MAX_POINTS) { "больше ${DrawingLimits.MAX_POINTS} вершин" }
+    require(curves.none { it.from == side }) { "нельзя вставить вершину на кривую сторону — сначала уберите кривую" }
     val a = points[side]
     val b = points[(side + 1) % points.size]
     val p = Point(
@@ -85,7 +87,16 @@ fun Contour.insertVertex(side: Int, t: Double = 0.5): Contour {
             if (d.to >= insertedAt) d.to + 1 else d.to,
         )
     }
-    return copy(points = points.toMutableList().apply { add(insertedAt, p) }, diagonals = moved)
+    val movedCurves = curves.mapNotNull { c ->
+        val from = if (c.from >= insertedAt) c.from + 1 else c.from
+        val to = if (c.to >= insertedAt) c.to + 1 else c.to
+        if (to == (from + 1) % (points.size + 1)) Curve(from, to, c.sagittaMm) else null
+    }
+    return copy(
+        points = points.toMutableList().apply { add(insertedAt, p) },
+        diagonals = moved,
+        curves = movedCurves,
+    )
 }
 
 /** `null` — удалять нельзя: останется меньше [DrawingLimits.MIN_POINTS] вершин. */
@@ -100,7 +111,13 @@ fun Contour.deleteVertex(i: Int): Contour? {
         // Диагональ, ставшая стороной после удаления вершины, больше не диагональ.
         if (isValidDiagonal(remaining, from, to)) diagonal(from, to) else null
     }
-    return copy(points = points.filterIndexed { k, _ -> k != i }, diagonals = kept)
+    val keptCurves = curves.mapNotNull { c ->
+        if (c.from == i || c.to == i) return@mapNotNull null
+        val from = if (c.from > i) c.from - 1 else c.from
+        val to = if (c.to > i) c.to - 1 else c.to
+        if (to == (from + 1) % remaining) Curve(from, to, c.sagittaMm) else null
+    }
+    return copy(points = points.filterIndexed { k, _ -> k != i }, diagonals = kept, curves = keptCurves)
 }
 
 fun Contour.translate(dxMm: Int, dyMm: Int): Contour =

@@ -20,6 +20,8 @@ import kotlin.math.min
  * часть с вершиной A (если A — не конец разреза) — первая и начинается с A.
  */
 fun Contour.split(cut: List<Point>): Pair<Contour, Contour>? {
+    // Разрез ломаной определён только для прямых сторон; контур с кривыми не режем (редактор предложит убрать кривую).
+    if (curves.isNotEmpty()) return null
     if (cut.size < 2 || cut.first() == cut.last()) return null
     val c = normalized()
     val start = c.locate(cut.first()) ?: return null

@@ -145,6 +145,27 @@ const movedOpening: dc.SchemeOpeningJs | null | undefined =
 const windowOpening: dc.SchemeOpeningJs | null | undefined =
     movedOpening == null ? null : dc.openingWithKind(movedOpening, "WINDOW")
 
+// 0.5.0: кривые стороны, диагонали вместе с кривыми и свободный контур
+const curvePairs: number[][] = [[0, 1, 1000]]
+const curveRows: dc.CurveRowJs[] = dc.curveRows(square, curvePairs)
+const curveRow: { from: number; to: number; label: string; sagittaMm: number; lengthMm: number; radiusMm: number } = curveRows[0]
+const withCurve: number[][] = dc.addCurve(square, [], 0, 1, 1000)
+const withoutCurve: number[][] = dc.removeCurve(curvePairs, 0, 1)
+const sagittaSet: number[][] = dc.setCurveSagitta(square, withCurve, 0, 1, -300)
+const arcSamples: number[][] = dc.curvePolyline(square, 0, 1, 1000, 8)
+const outline: number[][] = dc.outlinePoints(square, curvePairs)
+const curveArea: number = dc.areaM2WithCurves(square, curvePairs)
+const curvePerimeter: number = dc.perimeterMWithCurves(square, curvePairs)
+const curveIssues: string[] = dc.validateContourWithCurves(square, diagonalPairs, curvePairs)
+const normalizedGeometry: dc.ContourJs = dc.normalizeContourWithCurves(square, diagonalPairs, curvePairs)
+const normalizedGeometryCurves: number[][] = normalizedGeometry.curves
+const curvedOverlaps: number[][] = dc.overlappingContoursWithCurves([square], [curvePairs])
+const curvedTransition: number = dc.levelTransitionMmWithCurves(levels, [1, 2], [[], []])
+const mirroredGeometry: dc.ContourJs = dc.mirrorContourWithCurves(square, diagonalPairs, curvePairs)
+const insertedGeometry: dc.ContourJs = dc.insertVertexWithGeometry(square, diagonalPairs, [], 0, 0.5)
+const deletedGeometry: dc.ContourJs | null | undefined = dc.deleteVertexWithGeometry(square, diagonalPairs, [], 2)
+const freehand: number[][] = dc.simplifyStroke([[0, 0], [1000, 10], [1000, 1000], [0, 1000], [0, 0]], 80)
+
 // web подключает пакет динамическим импортом только на экране чертежа
 async function lazy(): Promise<number> {
     const lib = await import("@smartprorab/drawing-core")
@@ -162,5 +183,7 @@ export {
     insertedDiagonals, deletedDiagonals, mirroredContourDiagonals, splitContourCount,
     separatorType, customType, gridValue, pointElementAnchors, movedElement, shiftedElement, anchoredElement,
     anchorText, openingFromTapsKind, windowOpening,
-    elementShapeIssues,
+    elementShapeIssues, curveRow, withCurve, withoutCurve, sagittaSet, arcSamples, outline, curveArea,
+    curvePerimeter, curveIssues, normalizedGeometryCurves, curvedOverlaps, curvedTransition, mirroredGeometry,
+    insertedGeometry, deletedGeometry, freehand,
 }

@@ -23,4 +23,10 @@ fun Drawing.mirrored(): Drawing {
 fun Contour.mirrored(): Contour = Drawing(listOf(this)).mirrored().contours.single()
 
 private fun Contour.reflect(axis: Int): Contour =
-    copy(points = points.map { Point(axis - it.x, it.y) }).normalized()
+    copy(
+        points = points.map { Point(axis - it.x, it.y) },
+        // Отражение меняет лево/право относительно направления стороны — знак стрелки тоже меняется.
+        // Последующая нормализация развернёт обход и ещё раз поменяет знак — выгиб останется с той же
+        // внешней стороны (наружу/внутрь), что и до зеркала.
+        curves = curves.map { it.copy(sagittaMm = -it.sagittaMm) },
+    ).normalized()

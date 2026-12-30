@@ -1,6 +1,7 @@
 package pro.smartprorab.drawing.geometry
 
 import pro.smartprorab.drawing.model.Contour
+import pro.smartprorab.drawing.model.Curve
 import pro.smartprorab.drawing.model.Diagonal
 import pro.smartprorab.drawing.model.Drawing
 import pro.smartprorab.drawing.model.Point
@@ -17,14 +18,26 @@ fun Contour.validate(): Set<ContourIssue> = buildSet {
     if (points.any { abs(it.x) > DrawingLimits.MAX_COORDINATE_MM || abs(it.y) > DrawingLimits.MAX_COORDINATE_MM })
         add(ContourIssue.OUT_OF_BOUNDS)
 
-    if (points.size >= DrawingLimits.MIN_POINTS && twiceSignedAreaMm2() == 0L) add(ContourIssue.ZERO_AREA)
-    if (points.size > DrawingLimits.MIN_POINTS && hasSelfIntersection()) add(ContourIssue.SELF_INTERSECTION)
+    if (points.size >= DrawingLimits.MIN_POINTS) {
+        val zeroArea = if (curves.isEmpty()) twiceSignedAreaMm2() == 0L else abs(signedAreaMm2()) < 0.5
+        if (zeroArea) add(ContourIssue.ZERO_AREA)
+    }
+    if (points.size > DrawingLimits.MIN_POINTS) {
+        val outline = if (curves.isEmpty()) points else outlinePoints()
+        if (hasSelfIntersection(outline)) add(ContourIssue.SELF_INTERSECTION)
+    }
 
     val seen = mutableSetOf<Diagonal>()
     for (d in diagonals) {
         val pair = diagonal(d.from, d.to)
         if (!isValidDiagonal(points.size, pair.from, pair.to)) add(ContourIssue.DIAGONAL_INVALID)
         if (!seen.add(pair)) add(ContourIssue.DIAGONAL_DUPLICATE)
+    }
+
+    val seenCurves = mutableSetOf<Int>()
+    for (c in curves) {
+        if (!isValidCurve(c)) add(ContourIssue.CURVE_INVALID)
+        if (!seenCurves.add(c.from)) add(ContourIssue.CURVE_DUPLICATE)
     }
 }
 
@@ -50,13 +63,13 @@ fun Drawing.validate(): DrawingValidation {
  * Пересекаются ли несоседние стороны (включая касание в вершине и наложение на одной прямой).
  * O(n²) — при n ≤ 200 это 20 000 проверок, быстрее любой структуры. Арифметика целочисленная, в Long.
  */
-private fun Contour.hasSelfIntersection(): Boolean {
-    val n = points.size
+private fun hasSelfIntersection(ring: List<Point>): Boolean {
+    val n = ring.size
     for (i in 0 until n) {
         for (j in i + 1 until n) {
             val adjacent = j == i + 1 || (i == 0 && j == n - 1)
             if (adjacent) continue
-            if (segmentsIntersect(points[i], points[(i + 1) % n], points[j], points[(j + 1) % n])) return true
+            if (segmentsIntersect(ring[i], ring[(i + 1) % n], ring[j], ring[(j + 1) % n])) return true
         }
     }
     return false
