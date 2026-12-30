@@ -42,7 +42,7 @@ class CurveTest {
     }
 
     @Test
-    fun `полукруг внутрь вычитает площадь, периметр тот же`() {
+    fun `полукруг внутрь вычитает площадь - периметр тот же`() {
         val c = rectCw().withCurve(0, 1, -1000)
 
         assertEquals(44L, c.areaTenthsM2()) // 6,0 − π/2 ≈ 4,4292 м² → 4,4
@@ -51,7 +51,7 @@ class CurveTest {
     }
 
     @Test
-    fun `выборка дуги начинается в A, заканчивается в B и проходит через середину выгиба`() {
+    fun `выборка дуги начинается в A - заканчивается в B и проходит через середину выгиба`() {
         val c = rectCw()
         val pts = curvePolyline(c.points[0], c.points[1], 1000, 8)
 
@@ -66,7 +66,7 @@ class CurveTest {
     }
 
     @Test
-    fun `невалидные кривые дают коды, а допустимые - нет`() {
+    fun `невалидные кривые дают коды - а допустимые - нет`() {
         val base = rectCw()
         assertEquals(setOf(ContourIssue.CURVE_INVALID), base.copy(curves = listOf(Curve(0, 2, 100))).validate())
         assertEquals(setOf(ContourIssue.CURVE_INVALID), base.copy(curves = listOf(Curve(1, 0, 100))).validate())
@@ -88,7 +88,7 @@ class CurveTest {
     }
 
     @Test
-    fun `нормализация разворачивает обход и меняет знак стрелки, сохраняя форму`() {
+    fun `нормализация разворачивает обход и меняет знак стрелки - сохраняя форму`() {
         // CCW-квадрат, сторона AB (вправо) выгнута наружу (вправо от A→B) — стрелка -500.
         val ccw = Contour(
             listOf(Point(0, 0), Point(1000, 0), Point(1000, 1000), Point(0, 1000)),
@@ -119,7 +119,7 @@ class CurveTest {
     }
 
     @Test
-    fun `кривая сторона не даёт самопересечения, а пересечение с соседним контуром учитывается`() {
+    fun `кривая сторона не даёт самопересечения - а пересечение с соседним контуром учитывается`() {
         val c = rectCw().withCurve(0, 1, 1000)
         assertFalse(ContourIssue.SELF_INTERSECTION in c.validate())
 
@@ -131,7 +131,7 @@ class CurveTest {
     }
 
     @Test
-    fun `вставка вершины на прямой стороне сдвигает кривые, на кривой - запрещена`() {
+    fun `вставка вершины на прямой стороне сдвигает кривые - на кривой - запрещена`() {
         val c = rectCw().withCurve(0, 1, 300)
         assertFailsWith<IllegalArgumentException> { c.insertVertex(0, 0.5) }
 
@@ -144,7 +144,7 @@ class CurveTest {
     }
 
     @Test
-    fun `удаление вершины уносит её кривые, остальные кривые пересчитываются`() {
+    fun `удаление вершины уносит её кривые - остальные кривые пересчитываются`() {
         val c = rectCw().withCurve(1, 2, 300).withCurve(3, 0, -200)
         val kept = c.deleteVertex(0)!!
         // Кривая 1→2 осталась стороной 0→1; кривая 3→0 ушла вместе с вершиной 0.
