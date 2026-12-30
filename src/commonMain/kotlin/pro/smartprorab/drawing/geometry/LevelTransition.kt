@@ -10,10 +10,12 @@ import kotlin.math.roundToInt
 /** Сумма общих отрезков сторон контуров разных уровней, мм; округляется итог. */
 fun levelTransitionMm(contours: List<Contour>, levels: List<Int>): Int {
     require(contours.size == levels.size) { "уровней ${levels.size}, контуров ${contours.size}" }
+    // Кривые стороны для общей границы уровней берутся плотной выборкой дуг.
+    val rings = contours.map { if (it.curves.isEmpty()) it else Contour(points = it.outlinePoints()) }
     var total = 0.0
-    for (i in contours.indices) for (j in i + 1 until contours.size) {
+    for (i in rings.indices) for (j in i + 1 until rings.size) {
         if (levels[i] == levels[j]) continue
-        for ((a, b) in contours[i].edges()) for ((c, d) in contours[j].edges()) total += sharedLength(a, b, c, d)
+        for ((a, b) in rings[i].edges()) for ((c, d) in rings[j].edges()) total += sharedLength(a, b, c, d)
     }
     return total.roundToInt()
 }

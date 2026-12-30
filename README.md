@@ -63,6 +63,41 @@ dc.placeOpening(rect, 0, 2000, 1200)     // точки окна/двери на 
 - Ошибки ввода (`build` с неверной таблицей, неизвестный режим) — исключение `Error` с текстом.
 - `.d.ts` проверяется в CI (`ts-check/check.ts`, `tsc --noEmit`), ES-модуль запускается в Node (`ts-check/smoke.mjs`).
 
+### Кривые стороны и свободный контур (0.5.0)
+
+Кривая — **дуга окружности на стороне** контура (`Contour.curves: List<Curve>`): сторона `from → to`
+соседняя по обходу, `sagittaMm` — стрелка (выгиб) в мм. Знак: плюс — дуга выходит влево от направления
+стороны, минус — вправо; у нормализованного контура (обход по часовой) плюс — **наружу**, минус — внутрь.
+Кривая — форма самой стороны: она меняет площадь (круговой сегмент) и периметр (длина дуги), участвует в
+проверках, нормализации, зеркале, вставке/удалении вершин и переносах; на разрез ломаной контур с кривыми
+не режется. Одна сторона — не более одной кривой (`CURVE_INVALID` / `CURVE_DUPLICATE`).
+
+```ts
+const curves = dc.addCurve(rect, [], 0, 1, 1000)       // AB выгнута наружу полукругом R=1000
+dc.setCurveSagitta(rect, curves, 0, 1, -300)            // та же сторона внутрь
+dc.areaM2WithCurves(rect, curves)                       // площадь с круговыми сегментами
+dc.perimeterMWithCurves(rect, curves)                   // периметр с длинами дуг
+dc.curveRows(rect, curves)                              // [{from,to,label,sagittaMm,lengthMm,radiusMm}]
+dc.curvePolyline(rect, 0, 1, 1000, 16)                  // точки дуги для холста
+dc.outlinePoints(rect, curves)                          // ломаная контура с выборкой дуг
+dc.validateContourWithCurves(rect, [], curves)          // коды проверок, включая CURVE_*
+dc.normalizeContourWithCurves(rect, [], curves)         // { points, diagonals, curves } — индексы и знак пересчитаны
+dc.overlappingContoursWithCurves([rect, other], [curves, []])
+dc.levelTransitionMmWithCurves([rect, other], [1, 2], [curves, []])
+dc.mirrorContourWithCurves(rect, [], curves)            // выгиб наружу сохраняется
+dc.insertVertexWithGeometry(rect, [], [], 0, 0.5)       // на кривой стороне — исключение
+dc.deleteVertexWithGeometry(rect, [], curves, 2)        // кривые удалённой вершины уходят
+
+// свободный штрих пальцем/мышью → вершины контура; затем стороны/углы правятся таблицей `build`
+dc.simplifyStroke(strokePoints, 80)                     // Рамер — Дуглас — Пекер; может вернуть < 3 точек
+```
+
+Диагонали и кривые можно передавать вместе: `validateContourWithCurves`, `normalizeContourWithCurves`,
+`insertVertexWithGeometry`/`deleteVertexWithGeometry`, `mirrorContourWithCurves` пересчитывают и то, и другое.
+Старые функции `areaM2(points)`, `validate(points)`, `normalizeContour(points, diagonals)` по-прежнему работают
+с прямыми сторонами; для кривых есть вариант `*WithCurves`. В Kotlin те же операции — `Contour.curves`,
+`curveRows()`, `signedAreaMm2()`, `areaTenthsM2()`, `perimeterMm()`, `normalize`/`validate` учитывают кривые.
+
 ### Диагонали и элементы схемы
 
 Диагонали — **выбранные пользователем** пары вершин (`from`, `to` — индексы, `from <= to`), а не самостоятельные стороны.
@@ -98,7 +133,7 @@ dc.placeOpening(rect, 0, 2000, 1200)     // точки окна/двери на 
 элементы, проёмы и уникальность ключей. Отрисовка (SVG, Compose Canvas), камера и жесты остаются на клиенте —
 библиотека отдаёт данные и координаты в мм.
 
-### Размер пакета (v0.4.0, без сжатия и минификации)
+### Размер пакета (v0.5.0, без сжатия и минификации)
 
 | Файл | Размер |
 |---|---|

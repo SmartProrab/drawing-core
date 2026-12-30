@@ -9,8 +9,19 @@ import kotlin.math.hypot
 import kotlin.math.max
 import kotlin.math.min
 
-/** Общая площадь больше нуля. Касание по стороне или в вершине — не перекрытие. Обход любой. */
+/**
+ * Общая площадь больше нуля. Касание по стороне или в вершине — не перекрытие. Обход любой.
+ * Кривые стороны заменяются плотной выборкой дуг (15°), дальше — обычная проверка многоугольников.
+ */
 fun Contour.overlaps(other: Contour): Boolean {
+    val a = if (curves.isEmpty()) this else outlinePolygon()
+    val b = if (other.curves.isEmpty()) other else other.outlinePolygon()
+    return a.overlapsStraight(b)
+}
+
+private fun Contour.outlinePolygon(): Contour = Contour(points = outlinePoints())
+
+private fun Contour.overlapsStraight(other: Contour): Boolean {
     if (!boundsIntersect(other)) return false
     if (edges().any { e -> other.edges().any { f -> crossProperly(e.first, e.second, f.first, f.second) } }) return true
     return probes().any { other.strictlyContains(it) } || other.probes().any { strictlyContains(it) }
